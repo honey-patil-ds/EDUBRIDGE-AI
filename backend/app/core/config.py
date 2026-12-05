@@ -1,3 +1,5 @@
+from urllib.parse import urlsplit
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -20,7 +22,8 @@ class Settings(BaseSettings):
 
     @property
     def cors_origins(self) -> list[str]:
-        return [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+        origins = [origin.strip() for origin in self.allowed_origins.split(",") if origin.strip()]
+        return [origin if "://" in origin else f"https://{origin}" for origin in origins]
 
     @model_validator(mode="after")
     def validate_production_security(self):
@@ -29,8 +32,18 @@ class Settings(BaseSettings):
                 raise ValueError("Production requires a strong JWT_SECRET_KEY of at least 32 characters")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be enabled in production")
-            if not self.cors_origins:
-                raise ValueError("Production requires an explicit CORS origin allowlist")
+            origins = [urlsplit(origin) for origin in self.cors_origins]
+            if not origins or any(
+                origin.scheme != "https"
+                or not origin.hostname
+                or "*" in origin.netloc
+                or origin.path not in {"", "/"}
+                or origin.query
+                or origin.fragment
+                or origin.hostname.lower() in {"localhost", "127.0.0.1", "::1"}
+                for origin in origins
+            ):
+                raise ValueError("Production requires an explicit HTTPS CORS origin allowlist without localhost")
             if self.seed_demo_data:
                 raise ValueError("SEED_DEMO_DATA must be disabled in production")
 

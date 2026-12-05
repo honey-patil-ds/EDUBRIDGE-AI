@@ -14,7 +14,7 @@ The running API exposes generated OpenAPI documentation at `/docs` and `/openapi
 - `/api/admin`: institutions and departments, staff invitations, pending enrollment review and audit logs.
 - `/api/reports`: tenant-scoped placement CSV exports for T&P officers and administrators.
 
-Authenticated write requests require the CSRF cookie value in `X-CSRF-Token`. Access tokens are not returned in JSON.
+Authenticated write requests require the CSRF cookie value in `X-CSRF-Token`. The login response and authenticated `GET /api/auth/me` response expose that CSRF token to the configured frontend, allowing a cross-origin frontend/API deployment to send the double-submit header without weakening the HttpOnly access-token cookie. Access tokens are not returned in JSON.
 
 Students can add claimed skills with `POST /api/students/skills`; claims remain unverified until supported by reviewed evidence. Students can read their latest learning path with `GET /api/students/learning-path` and update a task with `PUT /api/students/learning-path/tasks`. The update body contains `path_id`, `module`, `task`, and `completed`; the server verifies ownership and membership in the saved roadmap, then returns recalculated progress and completed tasks.
 

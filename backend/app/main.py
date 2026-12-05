@@ -10,7 +10,7 @@ from app.api.health import router as health_router
 from app.api import auth, students, ai, jobs, placement, admin, consent, assessments, reports
 from app.core.admin_setup import create_initial_admin
 from app.core.config import settings
-from app.core.database import Base, engine, SessionLocal
+from app.core.database import Base, engine, SessionLocal, assert_schema_is_current
 from app.core.security import hash_password
 from app.models.entities import (
     AuditLog, College, Company, Department, Job, Role, Skill,
@@ -192,7 +192,10 @@ def refuse_seeded_production_database(db: Session) -> None:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    Base.metadata.create_all(bind=engine)
+    if settings.environment.lower() == "production":
+        assert_schema_is_current()
+    else:
+        Base.metadata.create_all(bind=engine)
     db = SessionLocal()
     try:
         refuse_seeded_production_database(db)

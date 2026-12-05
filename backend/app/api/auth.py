@@ -66,6 +66,7 @@ def login(payload: LoginRequest, response: Response, db: Session = Depends(get_d
     )
     return {
         "user": {"id": user.id, "name": user.name, "email": user.email, "role": user.role.value, "college_id": user.college_id},
+        "csrf_token": csrf_token,
     }
 
 
@@ -153,8 +154,15 @@ def accept_staff_invitation(payload: StaffInvitationAccept, db: Session = Depend
 
 
 @router.get("/me")
-def me(user: User = Depends(get_current_user)):
-    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role.value, "college_id": user.college_id}
+def me(request: Request, user: User = Depends(get_current_user)):
+    return {
+        "id": user.id,
+        "name": user.name,
+        "email": user.email,
+        "role": user.role.value,
+        "college_id": user.college_id,
+        "csrf_token": request.cookies.get("edubridge_csrf", ""),
+    }
 
 
 @router.post("/logout")

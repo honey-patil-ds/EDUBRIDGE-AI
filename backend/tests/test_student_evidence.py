@@ -97,6 +97,19 @@ def sign_in(client: TestClient, email: str) -> str:
     return client.cookies["edubridge_csrf"]
 
 
+def test_authenticated_csrf_token_is_available_to_the_trusted_frontend(client: TestClient) -> None:
+    login_response = client.post(
+        "/api/auth/login",
+        json={"email": "admin@example.com", "password": "Test-Password-123!"},
+    )
+    assert login_response.status_code == 200
+    assert login_response.json()["csrf_token"] == client.cookies["edubridge_csrf"]
+
+    current_user = client.get("/api/auth/me")
+    assert current_user.status_code == 200
+    assert current_user.json()["csrf_token"] == client.cookies["edubridge_csrf"]
+
+
 def test_admin_account_directory_filters_paginates_and_requires_admin(client: TestClient) -> None:
     sign_in(client, "admin@example.com")
 

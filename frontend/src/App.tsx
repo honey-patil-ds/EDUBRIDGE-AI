@@ -18,7 +18,12 @@ import {
 } from "lucide-react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
-const API = import.meta.env.VITE_API_BASE_URL || `http://${window.location.hostname}:8000/api`;
+const configuredApiBase = import.meta.env.VITE_API_BASE_URL?.trim().replace(/\/+$/, "");
+const configuredApiOrigin = configuredApiBase
+  ? (/^https?:\/\//i.test(configuredApiBase) ? configuredApiBase : `https://${configuredApiBase}`)
+  : `http://${window.location.hostname}:8000`;
+const API = configuredApiOrigin.endsWith("/api") ? configuredApiOrigin : `${configuredApiOrigin}/api`;
+let csrfToken = "";
 const SkillConstellation = lazy(() => import("./three/SkillConstellation"));
 
 type Session = {
@@ -94,7 +99,7 @@ async function api(path: string, options: RequestInit = {}) {
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
-      "X-CSRF-Token": document.cookie
+      "X-CSRF-Token": csrfToken || document.cookie
         .split("; ")
         .find((row) => row.startsWith("edubridge_csrf="))
         ?.split("=")[1] || "",
@@ -105,7 +110,13 @@ async function api(path: string, options: RequestInit = {}) {
     const body = await response.json().catch(() => ({ detail: "Request failed" }));
     throw new Error(body.detail || "Request failed");
   }
-  return response.json();
+  const result = await response.json();
+  if ((path === "/auth/login" || path === "/auth/me") && typeof result.csrf_token === "string") {
+    csrfToken = result.csrf_token;
+  } else if (path === "/auth/logout") {
+    csrfToken = "";
+  }
+  return result;
 }
 
 async function downloadCsv(path: string, filename: string) {
